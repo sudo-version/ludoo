@@ -1,0 +1,20 @@
+# Render Blueprint — one-click deployment of Ludoo (free tier)
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: ludoo
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # PUBLIC_URL / PUBLIC_ORIGINS are optional on Render:
+      # server.js automatically trusts Render's RENDER_EXTERNAL_URL for CORS, Socket.IO and CSP.
+      # If you attach a custom domain, add it here:
+      # - key: PUBLIC_ORIGINS
+      #   value: https://www.your-domain.com
