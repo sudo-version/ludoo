@@ -46,6 +46,9 @@ import {
   getSavedOfflineMatch,
   saveOfflineMatch,
   clearSavedOfflineMatch,
+  getDailyBonusState,
+  claimDailyBonus,
+  purchaseDiceSkin,
 } from './utils/storage.js';
 import { getSocket } from './utils/socket.js';
 import { LudoBoard } from './components/LudoBoard.jsx';
@@ -173,6 +176,7 @@ export function App() {
   const [rollNonce, setRollNonce] = useState(0);
   const [overrideCoords, setOverrideCoords] = useState({});
   const [hoppingTokenId, setHoppingTokenId] = useState(null);
+  const [landedTokenId, setLandedTokenId] = useState(null);
   const [capturingTokenIds, setCapturingTokenIds] = useState([]);
   const [banner, setBanner] = useState(null);
   const [toasts, setToasts] = useState([]);
@@ -193,6 +197,7 @@ export function App() {
   rollingDiceRef.current = rollingDice;
   const rollLandResolverRef = useRef(null);
   const rollLandTimerRef = useRef(null);
+  const landedTimerRef = useRef(null);
   const onlineQueueRef = useRef([]);
   const drainingOnlineRef = useRef(false);
   const confettiTimersRef = useRef([]);
@@ -293,6 +298,40 @@ export function App() {
     });
   }, []);
 
+  const handleClaimDailyBonus = useCallback(() => {
+    const res = claimDailyBonus();
+    if (res.ok) {
+      setStats(res.stats);
+      sound.playHome();
+      pushToast(`Daily bonus claimed: +${res.coins} coins!`);
+    } else {
+      pushToast(res.error || 'Daily bonus already claimed today.');
+    }
+  }, [pushToast]);
+
+  const handleSelectDiceSkin = useCallback((skinId) => {
+    const alreadyOwned = Array.isArray(prefs.ownedSkins) && prefs.ownedSkins.includes(skinId);
+    if (!alreadyOwned) {
+      const res = purchaseDiceSkin(skinId);
+      if (!res.ok) {
+        pushToast(res.error || 'Not enough coins.');
+        return;
+      }
+      setStats(res.stats);
+    }
+    setPrefs((prev) => {
+      const owned = Array.isArray(prev.ownedSkins) ? prev.ownedSkins : ['ivory'];
+      const next = {
+        ...prev,
+        diceSkin: skinId,
+        ownedSkins: owned.includes(skinId) ? owned : [...owned, skinId],
+      };
+      savePrefs(next);
+      return next;
+    });
+    sound.playClick();
+  }, [prefs.ownedSkins, pushToast]);
+
   const resolvePendingRoll = useCallback(() => {
     if (rollLandTimerRef.current) {
       clearTimeout(rollLandTimerRef.current);
@@ -306,6 +345,20 @@ export function App() {
   const handleDiceLanded = useCallback(() => {
     resolvePendingRoll();
   }, [resolvePendingRoll]);
+
+  const pulseTokenLanding = useCallback((tokenId) => {
+    if (!tokenId) return;
+    if (landedTimerRef.current) clearTimeout(landedTimerRef.current);
+    setLandedTokenId(tokenId);
+    landedTimerRef.current = setTimeout(() => {
+      landedTimerRef.current = null;
+      setLandedTokenId(null);
+    }, 380);
+  }, []);
+
+  useEffect(() => () => {
+    if (landedTimerRef.current) clearTimeout(landedTimerRef.current);
+  }, []);
 
   const animateDiceRoll = useCallback((color, targetDice, myToken) => new Promise((resolve) => {
     if (sessionTokenRef.current !== myToken) {
@@ -412,6 +465,7 @@ export function App() {
         }
         if (sessionTokenRef.current !== myToken) return;
         setHoppingTokenId(null);
+        pulseTokenLanding(tokenId);
         setOverrideCoords((prev) => {
           const copy = { ...prev };
           delete copy[tokenId];
@@ -508,7 +562,7 @@ export function App() {
         setSeatDice((prev) => ({ ...prev, [turnColor]: roomToCommit.gameState.dice }));
       }
     }
-  }, [animateDiceRoll, pushToast, showBanner, triggerConfetti]);
+  }, [animateDiceRoll, pushToast, showBanner, triggerConfetti, pulseTokenLanding]);
 
   // Keep latest playGameEvents ref for socket listener
   const playEventsRef = useRef(playGameEvents);
@@ -544,6 +598,7 @@ export function App() {
             setSeatDice({ ...INITIAL_SEAT_DICE });
             setOverrideCoords({});
             setHoppingTokenId(null);
+            setLandedTokenId(null);
             setCapturingTokenIds([]);
             setBanner(null);
             setChatOpen(false);
@@ -607,6 +662,7 @@ export function App() {
               setRollTarget(null);
               setOverrideCoords({});
               setHoppingTokenId(null);
+              setLandedTokenId(null);
               setCapturingTokenIds([]);
               setOnlineRoom(res.activeRoom);
               if (res.activeRoom.gameState?.dice) {
@@ -684,13 +740,18 @@ export function App() {
     };
     const onChat = (payload) => {
       if (!payload || !COLORS.includes(payload.color)) return;
-      if (!payload.emoji && !payload.text) return;
+      // Strict allowlist validation — ignore anything outside the quick-chat presets
+      const safeEmoji =
+        typeof payload.emoji === 'string' && QUICK_EMOJIS.includes(payload.emoji) ? payload.emoji : undefined;
+      const safeText =
+        typeof payload.text === 'string' && QUICK_PHRASES.includes(payload.text) ? payload.text : undefined;
+      if (!safeEmoji && !safeText) return;
       const bubbleId = payload.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const tokenAtReceive = sessionTokenRef.current;
       sound.playChat();
       setChatBubbles((prev) => ({
         ...prev,
-        [payload.color]: { id: bubbleId, text: payload.text, emoji: payload.emoji },
+        [payload.color]: { id: bubbleId, text: safeText, emoji: safeEmoji },
       }));
       setTimeout(() => {
         if (sessionTokenRef.current !== tokenAtReceive) return;
@@ -824,6 +885,7 @@ export function App() {
       setStats(reward.stats);
       setMatchReward({
         xpGain: reward.xpGain,
+        coinsGain: reward.coinsGain,
         leveledUp: reward.leveledUp,
         level: reward.level,
         xp: reward.stats.xp,
@@ -882,6 +944,7 @@ export function App() {
     setRollTarget(null);
     setOverrideCoords({});
     setHoppingTokenId(null);
+    setLandedTokenId(null);
     setCapturingTokenIds([]);
     setBanner(null);
     busyRef.current = false;
@@ -911,6 +974,7 @@ export function App() {
         }
         if (sessionTokenRef.current !== myToken) return;
         setHoppingTokenId(null);
+        pulseTokenLanding(tokenId);
         await sleep(160);
       }
 
@@ -991,7 +1055,7 @@ export function App() {
         busyRef.current = false;
       }
     }
-  }, [showBanner, triggerConfetti]);
+  }, [showBanner, triggerConfetti, pulseTokenLanding]);
 
   const executeOfflineRoll = useCallback(async (stateBefore) => {
     if (busyRef.current || stateBefore.phase !== 'playing' || stateBefore.subPhase !== 'roll') return;
@@ -1292,6 +1356,7 @@ export function App() {
     setRollTarget(null);
     setOverrideCoords({});
     setHoppingTokenId(null);
+    setLandedTokenId(null);
     setCapturingTokenIds([]);
     setBanner(null);
     setChatOpen(false);
@@ -1824,6 +1889,7 @@ export function App() {
                 connected={connected}
                 tokensToWin={activeGameState.options.tokensToWin}
                 chatBubble={chatBubbles[color]}
+                diceSkin={prefs.diceSkin}
               />
             );
           })}
@@ -1838,6 +1904,7 @@ export function App() {
               capturingTokenIds={capturingTokenIds}
               banner={banner}
               hintedTokenId={hintedTokenId}
+              landedTokenId={landedTokenId}
             />
           </section>
         </main>
@@ -1896,6 +1963,9 @@ export function App() {
           username={identity.username}
           stats={stats}
           prefs={prefs}
+          dailyBonus={getDailyBonusState()}
+          onClaimDaily={handleClaimDailyBonus}
+          onSelectDiceSkin={handleSelectDiceSkin}
           onTogglePref={togglePref}
           onClose={() => setModal(null)}
         />

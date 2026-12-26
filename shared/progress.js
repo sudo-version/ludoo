@@ -97,6 +97,50 @@ export function calcMatchXp({ won = false, rank = 4, captures = 0, sixes = 0, mo
 }
 
 /**
+ * Coins awarded for a finished match (spent on cosmetic dice skins).
+ */
+export function calcMatchCoins({ won = false, rank = 4, captures = 0, mode = 'classic', online = false } = {}) {
+  const safeCaptures = Math.max(0, Math.min(12, Math.floor(Number(captures) || 0)));
+  const safeRank = Math.max(1, Math.floor(Number(rank) || 4));
+
+  let coins = 20; // participation
+  if (won) coins += 70;
+  else if (safeRank === 2) coins += 30;
+  else if (safeRank === 3) coins += 12;
+
+  coins += safeCaptures * 3;
+
+  if (mode === 'quantum') coins *= 1.25;
+  else if (mode === 'quick') coins *= 0.85;
+
+  if (online) coins *= 1.2;
+
+  return Math.max(0, Math.round(coins));
+}
+
+/**
+ * Daily login bonus — grows with consecutive-day streak, capped at day 7.
+ */
+export function calcDailyBonus(streakDay = 1) {
+  const day = Math.max(1, Math.min(7, Math.floor(Number(streakDay) || 1)));
+  return 60 + (day - 1) * 20; // day 1 = 60, day 7+ = 180
+}
+
+/**
+ * Cosmetic dice skins (unlocked with coins).
+ */
+export const DICE_SKINS = [
+  { id: 'ivory', name: 'Classic Ivory', cost: 0, swatch: '#f4efe2' },
+  { id: 'ruby', name: 'Royal Ruby', cost: 250, swatch: '#b91c1c' },
+  { id: 'obsidian', name: 'Obsidian Gold', cost: 450, swatch: '#1f2937' },
+  { id: 'neon', name: 'Quantum Neon', cost: 700, swatch: '#0891b2' },
+];
+
+export function getDiceSkin(id) {
+  return DICE_SKINS.find((s) => s.id === id) || DICE_SKINS[0];
+}
+
+/**
  * Achievement definitions. Each has a `value(stats)` accessor and a `target`.
  * `icon` is a stable key mapped to a lucide icon in the UI.
  */

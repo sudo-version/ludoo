@@ -26,6 +26,9 @@ async function run() {
   assert.equal(resHealth.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(resHealth.headers.get('x-frame-options'), 'DENY');
   assert.equal(resHealth.headers.get('x-powered-by'), null, 'X-Powered-By must be disabled');
+  assert.equal(resHealth.headers.get('cross-origin-resource-policy'), 'same-origin');
+  assert.equal(resHealth.headers.get('x-permitted-cross-domain-policies'), 'none');
+  assert.equal(resHealth.headers.get('origin-agent-cluster'), '?1');
   assert.ok(resHealth.headers.get('content-security-policy'), 'CSP header must be set');
 
   const c1 = await connectClient();
@@ -156,6 +159,9 @@ async function run() {
     const csp = resHealth.headers.get('content-security-policy') || '';
     assert.ok(csp.includes("worker-src 'none'"), 'CSP must include worker-src none');
     assert.ok(csp.includes("form-action 'self'"), 'CSP must include form-action self');
+    assert.ok(csp.includes("frame-src 'none'"), 'CSP must include frame-src none');
+    assert.ok(csp.includes("child-src 'none'"), 'CSP must include child-src none');
+    assert.ok(csp.includes("manifest-src 'self'"), 'CSP must include manifest-src self');
 
     // 7. Rogue Cloud Run origin rejected by Socket.IO allowRequest / CORS
     const evilBlocked = await new Promise((resolve) => {
@@ -249,6 +255,48 @@ async function run() {
       }
     } finally {
       c1Dup.disconnect();
+    }
+
+    // 12. 3-player online matchmaking (Ludo King style 2 / 3 / 4 player queues)
+    const c3 = await connectClient();
+    const c4 = await connectClient();
+    const c5 = await connectClient();
+    try {
+      for (const [idx, cli] of [c3, c4, c5].entries()) {
+        const reg = await emitAck(cli, 'identity:register', {
+          deviceId: `test-three-${idx}-${suffix}`,
+          username: `Tri${idx}${suffix}`,
+        });
+        assert.equal(reg.ok, true, `3p registration ${idx} must succeed`);
+      }
+      const tri1 = await emitAck(c3, 'match:queue', { playerCount: 3, mode: 'classic' });
+      assert.equal(tri1.matched, false, 'First of three stays queued');
+      const tri2 = await emitAck(c4, 'match:queue', { playerCount: 3, mode: 'classic' });
+      assert.equal(tri2.matched, false, 'Second of three stays queued');
+      const foundOnC3 = new Promise((resolve) => c3.once('match:found', resolve));
+      const stateOnC3 = new Promise((resolve) => {
+        const handler = (payload) => {
+          if (payload?.room?.status === 'playing') {
+            c3.off('room:state', handler);
+            resolve(payload);
+          }
+        };
+        c3.on('room:state', handler);
+      });
+      const tri3 = await emitAck(c5, 'match:queue', { playerCount: 3, mode: 'classic' });
+      assert.equal(tri3.matched, true, 'Third player completes the 3-player match');
+      await foundOnC3;
+      const triState = await stateOnC3;
+      assert.equal(triState.room.members.length, 3, 'Room must contain exactly 3 players');
+      assert.equal(triState.room.gameState.players.length, 3, 'Game must start with 3 players');
+      assert.deepEqual(triState.room.members.map((m) => m.color).sort(), ['green', 'red', 'yellow']);
+      for (const cli of [c3, c4, c5]) {
+        await emitAck(cli, 'room:leave');
+      }
+    } finally {
+      c3.disconnect();
+      c4.disconnect();
+      c5.disconnect();
     }
 
     console.log('✅ All hardened security & Socket.IO multiplayer tests passed!');

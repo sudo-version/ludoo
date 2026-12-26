@@ -1130,6 +1130,23 @@ button:disabled {
   --dice-size: 40px;
   --dice-half: 20px;
   --pip-size: 7.5px;
+  /* Default "Classic Ivory" dice skin (overridden by .dice-skin-* classes) */
+  --die-core-bg: linear-gradient(145deg, #dcd2bc, #b9ad95);
+  --die-face-bg:
+    radial-gradient(circle at 26% 22%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(155deg, #fffdf8 0%, #f2ecde 62%, #d9cfb8 100%);
+  --die-border: rgba(115, 92, 56, 0.34);
+  --die-inset-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.96),
+    inset 0 -3px 5px rgba(120, 95, 55, 0.28);
+  --pip-bg: radial-gradient(circle at 36% 32%, #3a4648 0%, #161d1f 58%, #070a0b 100%);
+  --pip-shadow:
+    inset 0 1.5px 2px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+  --pip-accent-bg: radial-gradient(circle at 36% 32%, #ff5a5a 0%, #dc2626 58%, #7f1d1d 100%);
+  --pip-accent-shadow:
+    inset 0 1.5px 2px rgba(80, 0, 0, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.7);
   width: 50px;
   height: 50px;
   padding: 0;
@@ -1145,6 +1162,76 @@ button:disabled {
 
 .dice-btn.rolling {
   z-index: 30;
+}
+
+/* Premium dice skins (unlocked with coins in Profile → Cosmetics) */
+.dice-skin-ruby {
+  --die-core-bg: linear-gradient(145deg, #7f1d1d, #450a0a);
+  --die-face-bg:
+    radial-gradient(circle at 26% 22%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(155deg, #ef4444 0%, #b91c1c 55%, #7f1d1d 100%);
+  --die-border: rgba(254, 202, 202, 0.5);
+  --die-inset-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.4),
+    inset 0 -3px 5px rgba(60, 0, 0, 0.45);
+  --pip-bg: radial-gradient(circle at 36% 32%, #fff7cc 0%, #f5c542 55%, #a16207 100%);
+  --pip-shadow:
+    inset 0 1px 1.5px rgba(90, 50, 0, 0.6),
+    0 1px 0 rgba(255, 255, 255, 0.35);
+  --pip-accent-bg: radial-gradient(circle at 36% 32%, #ffffff 0%, #fde68a 55%, #b45309 100%);
+  --pip-accent-shadow:
+    inset 0 1px 1.5px rgba(90, 50, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.dice-skin-obsidian {
+  --die-core-bg: linear-gradient(145deg, #374151, #111827);
+  --die-face-bg:
+    radial-gradient(circle at 26% 22%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(155deg, #2a3038 0%, #14181d 60%, #05070a 100%);
+  --die-border: rgba(232, 197, 107, 0.6);
+  --die-inset-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.2),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.6);
+  --pip-bg: radial-gradient(circle at 36% 32%, #fff7cc 0%, #e8c56b 55%, #a16207 100%);
+  --pip-shadow:
+    inset 0 1px 1.5px rgba(60, 35, 0, 0.6),
+    0 1px 0 rgba(255, 255, 255, 0.16);
+  --pip-accent-bg: radial-gradient(circle at 36% 32%, #ffffff 0%, #fde68a 55%, #b45309 100%);
+  --pip-accent-shadow:
+    inset 0 1px 1.5px rgba(60, 35, 0, 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.dice-skin-obsidian .dice-face-3d {
+  box-shadow:
+    var(--die-inset-shadow),
+    0 0 0 1px rgba(232, 197, 107, 0.25);
+}
+
+.dice-skin-neon {
+  --die-core-bg: linear-gradient(145deg, #1e1b4b, #0b1030);
+  --die-face-bg:
+    radial-gradient(circle at 26% 22%, rgba(165, 243, 252, 0.35) 0%, rgba(165, 243, 252, 0) 46%),
+    linear-gradient(155deg, #312e81 0%, #1e1b4b 55%, #0b1030 100%);
+  --die-border: rgba(34, 211, 238, 0.7);
+  --die-inset-shadow:
+    inset 0 2px 3px rgba(165, 243, 252, 0.35),
+    inset 0 -3px 5px rgba(8, 20, 60, 0.6);
+  --pip-bg: radial-gradient(circle at 36% 32%, #ecfeff 0%, #22d3ee 55%, #0e7490 100%);
+  --pip-shadow:
+    inset 0 1px 1.5px rgba(6, 60, 80, 0.6),
+    0 1px 0 rgba(165, 243, 252, 0.45);
+  --pip-accent-bg: radial-gradient(circle at 36% 32%, #fdf4ff 0%, #e879f9 55%, #a21caf 100%);
+  --pip-accent-shadow:
+    inset 0 1px 1.5px rgba(80, 10, 90, 0.55),
+    0 1px 0 rgba(253, 244, 255, 0.5);
+}
+
+.dice-skin-neon .dice-face-3d {
+  box-shadow:
+    var(--die-inset-shadow),
+    0 0 9px rgba(34, 211, 238, 0.45);
 }
 
 .dice-btn.can-roll {
@@ -1221,7 +1308,7 @@ button:disabled {
   position: absolute;
   inset: 1px;
   border-radius: 6px;
-  background: linear-gradient(145deg, #dcd2bc, #b9ad95);
+  background: var(--die-core-bg);
   pointer-events: none;
 }
 
@@ -1243,13 +1330,9 @@ button:disabled {
   width: var(--dice-size);
   height: var(--dice-size);
   border-radius: 8px;
-  background:
-    radial-gradient(circle at 26% 22%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0) 48%),
-    linear-gradient(155deg, #fffdf8 0%, #f2ecde 62%, #d9cfb8 100%);
-  border: 1px solid rgba(115, 92, 56, 0.34);
-  box-shadow:
-    inset 0 2px 3px rgba(255, 255, 255, 0.96),
-    inset 0 -3px 5px rgba(120, 95, 55, 0.28);
+  background: var(--die-face-bg);
+  border: 1px solid var(--die-border);
+  box-shadow: var(--die-inset-shadow);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
@@ -1285,17 +1368,13 @@ button:disabled {
   border-radius: 50%;
   justify-self: center;
   align-self: center;
-  background: radial-gradient(circle at 36% 32%, #3a4648 0%, #161d1f 58%, #070a0b 100%);
-  box-shadow:
-    inset 0 1.5px 2px rgba(0, 0, 0, 0.72),
-    0 1px 0 rgba(255, 255, 255, 0.65);
+  background: var(--pip-bg);
+  box-shadow: var(--pip-shadow);
 }
 
 .dice-pip-3d.accent-red {
-  background: radial-gradient(circle at 36% 32%, #ff5a5a 0%, #dc2626 58%, #7f1d1d 100%);
-  box-shadow:
-    inset 0 1.5px 2px rgba(80, 0, 0, 0.65),
-    0 1px 0 rgba(255, 255, 255, 0.7);
+  background: var(--pip-accent-bg);
+  box-shadow: var(--pip-accent-shadow);
 }
 
 .dice-pip-3d.pip-large {
@@ -3355,5 +3434,304 @@ button:disabled {
   .modal-card,
   .victory-card {
     animation-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   v1.0.18 — Coins, Daily Bonus, Dice Skins & High-End Board Ambience
+   ========================================================================== */
+.dice-skin-ivory {
+  --die-core-bg: linear-gradient(145deg, #dcd2bc, #b9ad95);
+  --die-face-bg:
+    radial-gradient(circle at 26% 22%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(155deg, #fffdf8 0%, #f2ecde 62%, #d9cfb8 100%);
+  --die-border: rgba(115, 92, 56, 0.34);
+  --die-inset-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.96),
+    inset 0 -3px 5px rgba(120, 95, 55, 0.28);
+  --pip-bg: radial-gradient(circle at 36% 32%, #3a4648 0%, #161d1f 58%, #070a0b 100%);
+  --pip-shadow:
+    inset 0 1.5px 2px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.victory-pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.victory-coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.13);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde68a;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.profile-wallet-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.profile-wallet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.38);
+  color: #fde68a;
+  white-space: nowrap;
+}
+
+.profile-wallet-icon {
+  display: grid;
+  place-items: center;
+  color: #facc15;
+}
+
+.profile-wallet-amount {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.98rem;
+}
+
+.profile-wallet-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(253, 230, 138, 0.75);
+}
+
+.profile-daily-btn {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  font-size: 0.77rem;
+  font-weight: 800;
+  font-family: var(--font-display);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.profile-daily-btn.ready {
+  background: linear-gradient(150deg, #fef08a, #d97706);
+  color: #1c1204;
+  box-shadow: 0 4px 14px rgba(234, 179, 8, 0.35);
+}
+
+.profile-daily-btn.ready:hover {
+  transform: translateY(-1px);
+}
+
+.profile-daily-btn.claimed,
+.profile-daily-btn.claimed:disabled {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  cursor: default;
+  opacity: 0.9;
+}
+
+.skin-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.skin-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 4px 8px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1.5px solid var(--border-subtle);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  text-align: center;
+}
+
+.skin-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(232, 197, 107, 0.42);
+}
+
+.skin-card.selected {
+  border-color: var(--gold-bright);
+  box-shadow:
+    0 0 0 2px rgba(232, 197, 107, 0.25),
+    0 6px 16px rgba(0, 0, 0, 0.35);
+  background: rgba(232, 197, 107, 0.08);
+}
+
+.skin-card.locked {
+  opacity: 0.9;
+}
+
+.skin-preview {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.skin-die {
+  width: 27px;
+  height: 27px;
+  border-radius: 7px;
+  background: var(--die-face-bg);
+  border: 1px solid var(--die-border);
+  box-shadow: var(--die-inset-shadow);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 4px;
+}
+
+.skin-pip {
+  border-radius: 50%;
+  background: var(--pip-bg);
+  box-shadow: var(--pip-shadow);
+}
+
+.skin-name {
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-family: var(--font-display);
+  line-height: 1.15;
+  color: var(--text-main);
+}
+
+.skin-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.skin-meta.owned {
+  color: var(--text-muted);
+}
+
+.skin-card.selected .skin-meta {
+  color: var(--gold-bright);
+}
+
+.skin-meta.buyable {
+  color: #fde68a;
+}
+
+.skin-meta.locked {
+  color: rgba(240, 234, 214, 0.4);
+}
+
+@media (max-width: 420px) {
+  .skin-grid {
+    gap: 6px;
+  }
+  .skin-name {
+    font-size: 0.62rem;
+  }
+  .profile-wallet-label {
+    display: none;
+  }
+}
+
+/* Ambient spotlight + vignette behind the game board (high-end table feel) */
+.arena.arena-full::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(58% 52% at 50% 44%, rgba(232, 197, 107, 0.11) 0%, rgba(232, 197, 107, 0) 70%),
+    radial-gradient(42% 38% at 12% 88%, rgba(16, 185, 129, 0.13) 0%, rgba(16, 185, 129, 0) 72%),
+    radial-gradient(42% 38% at 88% 12%, rgba(56, 189, 248, 0.09) 0%, rgba(56, 189, 248, 0) 72%);
+}
+
+.arena.arena-full::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(120% 100% at 50% 50%, transparent 56%, rgba(2, 10, 12, 0.42) 100%);
+}
+
+.arena.arena-full > .board-stage {
+  position: relative;
+  z-index: 2;
+}
+
+.arena.arena-full > .seat-pod {
+  z-index: 3;
+}
+
+.arena.arena-full > .seat-pod.active {
+  z-index: 25;
+}
+
+/* Token landing pop + capture ring (extra game-feel juice) */
+.ludo-token.just-landed .token-inner {
+  animation: tokenLandPop 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+@keyframes tokenLandPop {
+  0% { transform: scale(calc(var(--tok-scale, 1) * 1.14)) translateY(-5%); }
+  55% { transform: scale(calc(var(--tok-scale, 1) * 0.92)); }
+  100% { transform: scale(var(--tok-scale, 1)); }
+}
+
+.ludo-token.capturing::after {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: 2px solid rgba(248, 113, 113, 0.95);
+  box-shadow:
+    0 0 14px rgba(248, 113, 113, 0.8),
+    inset 0 0 8px rgba(255, 255, 255, 0.5);
+  animation: captureRing 0.55s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes captureRing {
+  0% { transform: scale(0.6); opacity: 1; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ludo-token.just-landed .token-inner,
+  .ludo-token.capturing::after {
+    animation: none !important;
   }
 }

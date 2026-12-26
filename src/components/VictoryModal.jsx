@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Crown, Trophy, RotateCcw, Home, Flame, Zap, Sparkles, TrendingUp } from 'lucide-react';
+import { Crown, Trophy, RotateCcw, Home, Flame, Zap, Sparkles, TrendingUp, Coins } from 'lucide-react';
 import { COLOR_META } from '../../shared/ludoEngine.js';
 import { getProgression } from '../../shared/progress.js';
 import { sound } from '../utils/sound.js';
@@ -60,8 +60,15 @@ export function VictoryModal({ gameState, reward = null, canRematch, onRematch, 
         {reward && progression && (
           <div className={`victory-reward ${reward.leveledUp ? 'level-up' : ''}`}>
             <div className="victory-reward-top">
-              <span className="victory-xp-pill">
-                <Sparkles size={14} /> +{reward.xpGain} XP
+              <span className="victory-pill-group">
+                <span className="victory-xp-pill">
+                  <Sparkles size={14} /> +{reward.xpGain} XP
+                </span>
+                {typeof reward.coinsGain === 'number' && (
+                  <span className="victory-coin-pill">
+                    <Coins size={14} /> +{reward.coinsGain} coins
+                  </span>
+                )}
               </span>
               {me && me.rank && (
                 <span className="victory-placement">

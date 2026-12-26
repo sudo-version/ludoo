@@ -792,6 +792,10 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-XSS-Protection', '0');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  res.setHeader('Origin-Agent-Cluster', '?1');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   const connectOrigins = [...EXACT_ALLOWED_ORIGINS].filter(
     (o) => o.startsWith('https://') && o !== 'https://localhost'
@@ -803,7 +807,7 @@ app.use((req, res, next) => {
     : "connect-src 'self' wss: https: ws://localhost:* http://localhost:* ws://127.0.0.1:* http://127.0.0.1:*";
   res.setHeader(
     'Content-Security-Policy',
-    `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'none'; ${connectSrc}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`
+    `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; manifest-src 'self'; media-src 'self'; worker-src 'none'; child-src 'none'; frame-src 'none'; ${connectSrc}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`
   );
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -898,6 +902,7 @@ const socketsByIp = new Map(); // ip -> count
 const ipConnLimit = makeSlidingLimiter(25, 60_000);
 const ipCreateLimit = makeSlidingLimiter(10, 60_000);
 const ipRegLimit = makeSlidingLimiter(15, 60_000);
+const ipJoinLimit = makeSlidingLimiter(90, 60_000);
 
 function getSocketIp(socket) {
   // Behind a single trusted proxy hop, the last X-Forwarded-For entry is appended by that proxy
@@ -985,7 +990,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:join', (payload, ack) => {
-    if (!allowJoin(socket.id)) return ack?.({ ok: false, error: 'Too many join attempts.' });
+    if (!allowJoin(socket.id) || !ipJoinLimit(clientIp)) return ack?.({ ok: false, error: 'Too many join attempts.' });
     const { deviceId, username } = socket.data;
     if (!deviceId || !username) return ack?.({ ok: false, error: 'Please pick a username first.' });
     const cleanCode = String(payload?.code || '').trim().toUpperCase().slice(0, 8);
@@ -1111,7 +1116,7 @@ io.on('connection', (socket) => {
     if (!allowAction(socket.id)) return ack?.({ ok: false, error: 'Please slow down.' });
     const { deviceId, username } = socket.data;
     if (!deviceId || !username) return ack?.({ ok: false, error: 'Please pick a username first.' });
-    const count = [2, 4].includes(Number(payload?.playerCount)) ? Number(payload.playerCount) : 2;
+    const count = [2, 3, 4].includes(Number(payload?.playerCount)) ? Number(payload.playerCount) : 2;
     const safeMode = ['classic', 'quick', 'quantum'].includes(payload?.mode) ? payload.mode : 'classic';
     const key = `${count}-${safeMode}`;
 
@@ -1178,7 +1183,7 @@ io.on('connection', (socket) => {
     if (!deviceId || !username) return ack?.({ ok: false, error: 'Please pick a username first.' });
     const rawKey = typeof payload?.key === 'string' ? payload.key : '2-classic';
     const [countStr, modeStr] = rawKey.split('-');
-    const count = [2, 4].includes(Number(countStr)) ? Number(countStr) : 2;
+    const count = [2, 3, 4].includes(Number(countStr)) ? Number(countStr) : 2;
     const safeMode = ['classic', 'quick', 'quantum'].includes(modeStr) ? modeStr : 'classic';
     const queueKey = `${count}-${safeMode}`;
     const list = queues.get(queueKey) || [];

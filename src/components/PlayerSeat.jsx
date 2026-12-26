@@ -18,6 +18,7 @@ export const PlayerSeat = React.memo(function PlayerSeat({
   connected = true,
   tokensToWin = 4,
   chatBubble = null,
+  diceSkin = 'ivory',
 }) {
   const meta = COLOR_META[color];
   const isRightSide = color === 'yellow' || color === 'blue';
@@ -119,6 +120,7 @@ export const PlayerSeat = React.memo(function PlayerSeat({
             onClick={onRoll}
             onLand={onRollLand}
             label={`Roll dice for ${displayName}`}
+            skin={diceSkin}
           />
         )}
       </div>

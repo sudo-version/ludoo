@@ -23,6 +23,9 @@ const {
   savePrefs,
   getStats,
   recordMatchStats,
+  getDailyBonusState,
+  claimDailyBonus,
+  purchaseDiceSkin,
 } = await import('../src/utils/storage.js');
 
 // 1. Prefs round-trip including new smartHints flag
@@ -32,8 +35,20 @@ const {
   assert.equal(defaults.autoMoveSingle, true);
   savePrefs({ muted: true, autoMoveSingle: false, safeStacks: false, smartHints: false });
   const saved = getPrefs();
-  assert.deepEqual(saved, { muted: true, autoMoveSingle: false, safeStacks: false, smartHints: false });
-  savePrefs({ muted: false, autoMoveSingle: true, safeStacks: true, smartHints: true });
+  assert.deepEqual(saved, {
+    muted: true,
+    autoMoveSingle: false,
+    safeStacks: false,
+    smartHints: false,
+    diceSkin: 'ivory',
+    ownedSkins: ['ivory'],
+  });
+  // Invalid skin values are sanitised away
+  savePrefs({ muted: false, autoMoveSingle: true, safeStacks: true, smartHints: true, diceSkin: 'hacked', ownedSkins: ['ruby', 'evil', 'ruby'] });
+  const cleaned = getPrefs();
+  assert.equal(cleaned.diceSkin, 'ivory');
+  assert.deepEqual(cleaned.ownedSkins, ['ivory', 'ruby']);
+  savePrefs({ muted: false, autoMoveSingle: true, safeStacks: true, smartHints: true, diceSkin: 'ivory', ownedSkins: ['ivory'] });
 }
 
 // 2. Offline match checkpoint save + restore
@@ -161,11 +176,14 @@ const {
   localStorage.removeItem('ludoo_stats_v1');
   const r1 = recordMatchStats({ won: true, rank: 1, captures: 0, sixes: 0, mode: 'classic', online: false });
   assert.equal(r1.xpGain, 150);
+  assert.equal(r1.coinsGain, 90);
   assert.equal(r1.leveledUp, true);
   assert.equal(r1.level, 2);
   assert.equal(r1.stats.xp, 150);
+  assert.equal(r1.stats.coins, 90);
   assert.equal(r1.stats.classicWins, 1);
   assert.equal(getStats().xp, 150);
+  assert.equal(getStats().coins, 90);
 
   // Online quantum win awards mode + online counters
   const r2 = recordMatchStats({ won: true, rank: 1, captures: 2, sixes: 2, mode: 'quantum', online: true });
@@ -178,6 +196,75 @@ const {
   assert.ok(r3.xpGain > 0);
   assert.equal(getStats().streak, 0);
   assert.equal(getStats().quickWins, 0);
+}
+
+// 6. Daily bonus streak + dice skin shop (coins economy)
+{
+  localStorage.removeItem('ludoo_stats_v1');
+  localStorage.removeItem('ludoo_prefs_v1');
+  const day1 = new Date(2026, 11, 26, 10, 0, 0);
+  const day1b = new Date(2026, 11, 26, 22, 0, 0);
+  const day2 = new Date(2026, 11, 27, 9, 0, 0);
+  const day4 = new Date(2026, 11, 29, 9, 0, 0);
+
+  const st1 = getDailyBonusState(day1);
+  assert.equal(st1.canClaim, true);
+  assert.equal(st1.streakDay, 1);
+  assert.equal(st1.coins, 60);
+
+  const c1 = claimDailyBonus(day1);
+  assert.equal(c1.ok, true);
+  assert.equal(c1.coins, 60);
+  assert.equal(c1.stats.coins, 60);
+  assert.equal(c1.stats.dailyStreak, 1);
+  assert.equal(c1.stats.lastDailyClaim, '2026-12-26');
+
+  // Same day: blocked
+  assert.equal(getDailyBonusState(day1b).canClaim, false);
+  assert.equal(claimDailyBonus(day1b).ok, false);
+
+  // Next day: streak continues
+  const st2 = getDailyBonusState(day2);
+  assert.equal(st2.canClaim, true);
+  assert.equal(st2.streakDay, 2);
+  assert.equal(st2.coins, 80);
+  const c2 = claimDailyBonus(day2);
+  assert.equal(c2.ok, true);
+  assert.equal(c2.stats.coins, 140);
+  assert.equal(c2.stats.dailyStreak, 2);
+
+  // Missing a day resets the streak
+  const st3 = getDailyBonusState(day4);
+  assert.equal(st3.canClaim, true);
+  assert.equal(st3.streakDay, 1);
+  assert.equal(st3.coins, 60);
+
+  // Shop: not enough coins for the 250-coin ruby skin yet (140 coins)
+  const poor = purchaseDiceSkin('ruby');
+  assert.equal(poor.ok, false);
+  assert.match(poor.error, /more coins/);
+  assert.equal(getStats().coins, 140);
+  assert.deepEqual(getPrefs().ownedSkins, ['ivory']);
+
+  // Unknown skins are rejected
+  assert.equal(purchaseDiceSkin('<script>').ok, false);
+
+  // Earn more coins via a classic win (+90) → 230; another (+90) → 320
+  recordMatchStats({ won: true, rank: 1 });
+  recordMatchStats({ won: true, rank: 1 });
+  assert.equal(getStats().coins, 320);
+
+  const bought = purchaseDiceSkin('ruby');
+  assert.equal(bought.ok, true);
+  assert.equal(bought.stats.coins, 70);
+  assert.ok(getPrefs().ownedSkins.includes('ruby'));
+  // Buying again does not double-charge
+  const again = purchaseDiceSkin('ruby');
+  assert.equal(again.ok, true);
+  assert.equal(again.alreadyOwned, true);
+  assert.equal(getStats().coins, 70);
+  // The free ivory skin is always owned
+  assert.equal(purchaseDiceSkin('ivory').alreadyOwned, true);
 }
 
 console.log('✅ All Ludoo persistence & stats tests passed!');

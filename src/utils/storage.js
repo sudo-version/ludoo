@@ -1,4 +1,11 @@
-import { calcMatchXp, getLevelFromXp } from '../../shared/progress.js';
+import {
+  calcMatchXp,
+  getLevelFromXp,
+  calcMatchCoins,
+  calcDailyBonus,
+  DICE_SKINS,
+  getDiceSkin,
+} from '../../shared/progress.js';
 
 const IDENTITY_KEY = 'ludoo_identity_v1';
 const PREFS_KEY = 'ludoo_prefs_v1';
@@ -290,6 +297,14 @@ function readJsonWithBackup(key, legacyKeys = []) {
   return null;
 }
 
+const VALID_SKIN_IDS = new Set(DICE_SKINS.map((s) => s.id));
+
+function sanitizeOwnedSkins(raw) {
+  const owned = Array.isArray(raw) ? raw.filter((id) => typeof id === 'string' && VALID_SKIN_IDS.has(id)) : [];
+  if (!owned.includes('ivory')) owned.unshift('ivory');
+  return Array.from(new Set(owned));
+}
+
 export function getPrefs() {
   const parsed = readJsonWithBackup(PREFS_KEY, LEGACY_PREFS_KEYS);
   if (parsed) {
@@ -298,9 +313,18 @@ export function getPrefs() {
       autoMoveSingle: parsed.autoMoveSingle !== false,
       safeStacks: parsed.safeStacks !== false,
       smartHints: parsed.smartHints !== false,
+      diceSkin: VALID_SKIN_IDS.has(parsed.diceSkin) ? parsed.diceSkin : 'ivory',
+      ownedSkins: sanitizeOwnedSkins(parsed.ownedSkins),
     };
   }
-  return { muted: false, autoMoveSingle: true, safeStacks: true, smartHints: true };
+  return {
+    muted: false,
+    autoMoveSingle: true,
+    safeStacks: true,
+    smartHints: true,
+    diceSkin: 'ivory',
+    ownedSkins: ['ivory'],
+  };
 }
 
 export function savePrefs(next) {
@@ -309,9 +333,13 @@ export function savePrefs(next) {
     autoMoveSingle: next?.autoMoveSingle !== false,
     safeStacks: next?.safeStacks !== false,
     smartHints: next?.smartHints !== false,
+    diceSkin: VALID_SKIN_IDS.has(next?.diceSkin) ? next.diceSkin : 'ivory',
+    ownedSkins: sanitizeOwnedSkins(next?.ownedSkins),
   };
   writeDualRaw(PREFS_KEY, JSON.stringify(clean));
 }
+
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const EMPTY_STATS = {
   games: 0,
@@ -325,6 +353,9 @@ const EMPTY_STATS = {
   quickWins: 0,
   quantumWins: 0,
   onlineWins: 0,
+  coins: 0,
+  dailyStreak: 0,
+  lastDailyClaim: null,
 };
 
 export function getStats() {
@@ -342,6 +373,11 @@ export function getStats() {
       quickWins: safeInt(parsed.quickWins, 0),
       quantumWins: safeInt(parsed.quantumWins, 0),
       onlineWins: safeInt(parsed.onlineWins, 0),
+      coins: safeInt(parsed.coins, 0),
+      dailyStreak: safeInt(parsed.dailyStreak, 0),
+      lastDailyClaim: typeof parsed.lastDailyClaim === 'string' && DATE_KEY_RE.test(parsed.lastDailyClaim)
+        ? parsed.lastDailyClaim
+        : null,
     };
   }
   return { ...EMPTY_STATS };
@@ -359,11 +395,13 @@ export function recordMatchStats({
   const safeMode = VALID_MODES.includes(mode) ? mode : 'classic';
   const levelBefore = getLevelFromXp(s.xp);
   const xpGain = calcMatchXp({ won, rank, captures, sixes, mode: safeMode, online });
+  const coinsGain = calcMatchCoins({ won, rank, captures, mode: safeMode, online });
 
   s.games = safeInt(s.games + 1);
   s.captures = safeInt(s.captures + safeInt(captures));
   s.sixes = safeInt(s.sixes + safeInt(sixes));
   s.xp = safeInt(s.xp + xpGain);
+  s.coins = safeInt(s.coins + coinsGain);
   if (won) {
     s.wins = safeInt(s.wins + 1);
     s.streak = safeInt(s.streak + 1);
@@ -380,9 +418,83 @@ export function recordMatchStats({
   return {
     stats: s,
     xpGain,
+    coinsGain,
     leveledUp: levelAfter > levelBefore,
     level: levelAfter,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Daily bonus & cosmetic dice skins (coins economy, stored locally)
+// ---------------------------------------------------------------------------
+
+function localDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function daysBetweenDateKeys(fromKey, toKey) {
+  const [fy, fm, fd] = fromKey.split('-').map(Number);
+  const [ty, tm, td] = toKey.split('-').map(Number);
+  const from = Date.UTC(fy, fm - 1, fd);
+  const to = Date.UTC(ty, tm - 1, td);
+  return Math.round((to - from) / 86_400_000);
+}
+
+export function getDailyBonusState(now = new Date()) {
+  const s = getStats();
+  const today = localDateKey(now);
+  const last = s.lastDailyClaim;
+  if (!last) {
+    return { canClaim: true, streakDay: 1, coins: calcDailyBonus(1), claimedToday: false };
+  }
+  if (last === today) {
+    const streakDay = Math.max(1, s.dailyStreak || 1);
+    return { canClaim: false, streakDay, coins: calcDailyBonus(streakDay), claimedToday: true };
+  }
+  const diff = daysBetweenDateKeys(last, today);
+  const nextStreak = diff === 1 ? Math.min(7, (s.dailyStreak || 0) + 1) : 1;
+  return { canClaim: true, streakDay: nextStreak, coins: calcDailyBonus(nextStreak), claimedToday: false };
+}
+
+export function claimDailyBonus(now = new Date()) {
+  const s = getStats();
+  const state = getDailyBonusState(now);
+  if (!state.canClaim) {
+    return { ok: false, error: 'Daily bonus already claimed today.', stats: s, state };
+  }
+  s.coins = safeInt(s.coins + state.coins);
+  s.dailyStreak = state.streakDay;
+  s.lastDailyClaim = localDateKey(now);
+  writeDualRaw(STATS_KEY, JSON.stringify(s));
+  return { ok: true, coins: state.coins, streakDay: state.streakDay, stats: s };
+}
+
+export function purchaseDiceSkin(skinId) {
+  const skin = getDiceSkin(skinId);
+  if (!skin || skin.id !== skinId) {
+    return { ok: false, error: 'Unknown dice skin.', stats: getStats(), prefs: getPrefs() };
+  }
+  const prefs = getPrefs();
+  if (prefs.ownedSkins.includes(skinId)) {
+    return { ok: true, alreadyOwned: true, stats: getStats(), prefs };
+  }
+  const s = getStats();
+  if (skin.cost > 0 && s.coins < skin.cost) {
+    return {
+      ok: false,
+      error: `Need ${skin.cost - s.coins} more coins for ${skin.name}.`,
+      stats: s,
+      prefs,
+    };
+  }
+  s.coins = safeInt(s.coins - skin.cost);
+  writeDualRaw(STATS_KEY, JSON.stringify(s));
+  const nextPrefs = { ...prefs, ownedSkins: [...prefs.ownedSkins, skinId] };
+  savePrefs(nextPrefs);
+  return { ok: true, alreadyOwned: false, stats: s, prefs: nextPrefs };
 }
 
 // ---------------------------------------------------------------------------

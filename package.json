@@ -1,6 +1,6 @@
 {
   "name": "ludoo",
-  "version": "1.0.17",
+  "version": "1.0.18",
   "private": true,
   "type": "module",
   "description": "Modern Ludo game with Online Multiplayer, Private Rooms, Pass & Play, and Smart AI — no login required, permanent locked username.",

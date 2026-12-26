@@ -1,4 +1,4 @@
-# Publishing Ludoo v1.0.17 to Google Play Console
+# Publishing Ludoo v1.0.18 to Google Play Console
 
 Publishing to **Google Play Console does not need the old Google Cloud project**. Play Console hosts
 your app; the only thing you upload is a signed Android App Bundle (`.aab`). You keep the exact same
@@ -8,45 +8,36 @@ Play listing, package name and closed testers.
 | :--- | :--- |
 | App name | **Ludoo** |
 | Package (applicationId) | **`com.ludoo.game`** — must stay identical for updates |
-| Version | **`versionCode 19`** / **`versionName "1.0.17"`** |
+| Version | **`versionCode 20`** / **`versionName "1.0.18"`** |
 | SDK levels | `minSdk 24` / `targetSdk 36` |
 | Play App Bundle | `ludoo-release.aab` (project root) |
 | Test APK | `ludoo-release.apk` (project root, same signing key) |
 
-> Next update after this one: `versionCode 20` / `versionName "1.0.18"`.
+> Next update after this one: `versionCode 21` / `versionName "1.0.19"`.
 
 ---
 
-## 1. About the upload key (important)
+## 1. Upload key — original devbox key (no reset needed)
 
 Google Play uses **Play App Signing**: Google holds the app-signing key (so existing testers keep
 updating seamlessly), while you sign each upload with your **upload key**.
 
-- The original upload key was `ludoo-upload.jks` on the old Antigravity devbox (SHA-256
-  `44ae66d5…ed0590c`). If you still have that file and its passwords, you can keep using it.
-- Otherwise a **new upload key** was generated locally for you:
+The `ludoo-release.aab` / `ludoo-release.apk` in this folder are signed with the **original upload
+key from the Antigravity devbox** — the same key already registered on the Play listing, so you can
+upload directly and **no upload-key reset is required**.
 
-| Item | Location |
+| Item | Value |
 | :--- | :--- |
-| New upload keystore | `keystore/ludoo-upload.jks` (alias `ludoo-upload`, `CN=Ludoo, O=Ludoo Games, C=IN`) |
-| Passwords / config | `android/keystore.properties` (both files are git-ignored — never commit or share them) |
-| Backup copy | `C:\Users\suhai\Downloads\ludoo-upload-key-BACKUP\` (move this to a password manager / encrypted drive!) |
-| New upload certificate (public) | SHA-256 `9F:55:96:E3:89:07:E2:DE:32:F1:6B:E6:D1:13:10:18:37:48:DE:3B:BB:84:42:20:FE:54:90:B9:72:D5:4D:A1` |
-| Certificate PEM (for the reset form) | `C:\Users\suhai\Downloads\ludoo-upload-key-BACKUP\upload_certificate.pem` |
+| Key alias | `ludoo-upload` |
+| Certificate DN | `CN=Ludoo, O=Ludoo Games, C=IN` |
+| Certificate SHA-256 | `44:AE:66:D5:68:90:C2:21:19:58:06:B9:1A:58:A3:84:9A:92:8A:88:9C:49:0B:94:5E:A0:31:CA:8E:D0:59:0C` |
+| Keystore (project) | `keystore/ludoo-upload-original.jks` |
+| Credentials (project) | `android/keystore.properties` (git-ignored — never commit or share) |
+| Backup copy | `C:\Users\suhai\Downloads\ludoo-upload-key-BACKUP\original-devbox-key\` (move to a password manager / encrypted drive) |
 
-### If you use the new key, reset the upload key first (one-time)
-
-1. Sign in to [Play Console](https://play.google.com/console) with the Google account that owns **Ludoo**.
-2. **Ludoo → Test and release → Setup → App integrity** (older UI: *Release → Setup → App signing*).
-3. Under **Play App Signing → Upload key certificate**, choose **Request upload key reset**
-   (or *Change upload key*).
-4. Choose **Upload a new key** and upload `upload_certificate.pem` from the backup folder.
-5. Wait for Google's confirmation (usually minutes to ~2 business days). Existing testers and the
-   app-signing key are **not** affected.
-6. After the reset is active, upload the new `.aab` (below).
-
-> Alternative if you cannot reset the upload key: publish under a new package id — not recommended,
-> because you would lose the current closed-testing progress and testers.
+> A spare replacement key was generated earlier (`keystore/ludoo-upload.jks`, SHA-256 `9F:55:96:…:4D:A1`)
+> and lives only in the backup folder. It is **not** needed while the original key is available; using
+> it would require a Play Console upload-key reset.
 
 ---
 
@@ -81,10 +72,11 @@ The app works offline (vs AI, Pass & Play, Quantum) even if the backend is unrea
 2. **Create new release** (or *New release* on your closed track).
 3. Accept Play App Signing if prompted → **Upload** `ludoo-release.aab`.
    - If Play rejects it with *"Your upload key doesn't match…"*, complete the upload key reset in Step 1 first.
-4. Release name: `1.0.17 (19)`; release notes, e.g.:
-   > New in 1.0.17: resume unfinished offline matches, Smart Move Hints coach, XP / Level / Tier
-   > progression with 14 achievements, Victory XP rewards, smoother animations, native haptics,
-   > faster match endings, new quick reactions.
+4. Release name: `1.0.18 (20)`; release notes, e.g.:
+   > New in 1.0.18: a gorgeous high-end Ludo board, premium dice skins, coins + daily bonus,
+   > 3-player online matchmaking, landing/capture effects and extra security hardening.
+   > (Includes everything from 1.0.17: offline match resume, Smart Move Hints, XP/Level tiers,
+   > 14 achievements, faster match endings and new reactions.)
 5. **Next → Save → Review release → Start rollout to Closed testing**.
 6. Install the update from the Play testing link on a test device and check:
    - Home screen, vs AI match, Profile (Level card + achievements), Victory XP screen.

@@ -6,6 +6,10 @@ import {
   getTierForLevel,
   getProgression,
   calcMatchXp,
+  calcMatchCoins,
+  calcDailyBonus,
+  DICE_SKINS,
+  getDiceSkin,
   evaluateAchievements,
   countUnlockedAchievements,
 } from '../shared/progress.js';
@@ -94,5 +98,33 @@ assert.equal(calcMatchXp({ won: true, online: true }), Math.round(150 * 1.15));
   assert.equal(byId.captures_100.current, 5);
   assert.equal(byId.quick_win.unlocked, false);
 }
+
+// 6. Match coins formula
+assert.equal(calcMatchCoins({}), 20);
+assert.equal(calcMatchCoins({ won: true }), 90);
+assert.equal(calcMatchCoins({ won: false, rank: 2 }), 50);
+assert.equal(calcMatchCoins({ won: false, rank: 3 }), 32);
+assert.equal(calcMatchCoins({ won: false, rank: 4, captures: 2 }), 26);
+assert.equal(calcMatchCoins({ won: false, captures: 999 }), 20 + 12 * 3, 'Capture coin bonus is capped');
+assert.equal(calcMatchCoins({ won: true, mode: 'quantum' }), Math.round(90 * 1.25));
+assert.equal(calcMatchCoins({ won: true, mode: 'quick' }), Math.round(90 * 0.85));
+assert.equal(calcMatchCoins({ won: true, online: true }), Math.round(90 * 1.2));
+
+// 7. Daily bonus progression
+assert.equal(calcDailyBonus(1), 60);
+assert.equal(calcDailyBonus(2), 80);
+assert.equal(calcDailyBonus(7), 180);
+assert.equal(calcDailyBonus(99), 180, 'Daily bonus is capped at day 7');
+assert.equal(calcDailyBonus(0), 60);
+assert.equal(calcDailyBonus('nonsense'), 60);
+
+// 8. Dice skins catalog
+assert.equal(DICE_SKINS.length, 4);
+assert.equal(getDiceSkin('ivory').cost, 0);
+assert.equal(getDiceSkin('ruby').cost, 250);
+assert.equal(getDiceSkin('obsidian').cost, 450);
+assert.equal(getDiceSkin('neon').cost, 700);
+assert.equal(getDiceSkin('does-not-exist').id, 'ivory');
+assert.equal(new Set(DICE_SKINS.map((s) => s.id)).size, DICE_SKINS.length, 'Skin ids must be unique');
 
 console.log('✅ All Ludoo progression tests passed!');

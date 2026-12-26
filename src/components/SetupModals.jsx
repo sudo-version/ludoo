@@ -24,9 +24,13 @@ import {
   Medal,
   Bolt,
   Award,
+  Coins,
+  Gift,
+  Palette,
+  Check,
 } from 'lucide-react';
 import { ACTIVE_COLORS_BY_COUNT, COLOR_META } from '../../shared/ludoEngine.js';
-import { getProgression, evaluateAchievements } from '../../shared/progress.js';
+import { getProgression, evaluateAchievements, DICE_SKINS } from '../../shared/progress.js';
 import { getPublicBaseUrl } from '../utils/socket.js';
 
 export function OnlineMatchModal({ onClose, onQueue, isConnected, defaultMode = 'classic' }) {
@@ -57,20 +61,16 @@ export function OnlineMatchModal({ onClose, onQueue, isConnected, defaultMode = 
         <div className="form-group">
           <span className="form-label">Players</span>
           <div className="seg-group">
-            <button
-              type="button"
-              className={`seg-btn ${playerCount === 2 ? 'active' : ''}`}
-              onClick={() => setPlayerCount(2)}
-            >
-              2 Players (1v1)
-            </button>
-            <button
-              type="button"
-              className={`seg-btn ${playerCount === 4 ? 'active' : ''}`}
-              onClick={() => setPlayerCount(4)}
-            >
-              4 Players
-            </button>
+            {[2, 3, 4].map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={`seg-btn ${playerCount === n ? 'active' : ''}`}
+                onClick={() => setPlayerCount(n)}
+              >
+                {n} Players
+              </button>
+            ))}
           </div>
         </div>
 
@@ -512,11 +512,23 @@ const ACHIEVEMENT_ICONS = {
   globe: Globe,
 };
 
-export function ProfileModal({ username, stats, onClose, prefs, onTogglePref }) {
+export function ProfileModal({
+  username,
+  stats,
+  onClose,
+  prefs,
+  onTogglePref,
+  dailyBonus = null,
+  onClaimDaily,
+  onSelectDiceSkin,
+}) {
   const winRate = stats.games > 0 ? Math.round((stats.wins / stats.games) * 100) : 0;
   const progression = getProgression(stats.xp || 0);
   const achievements = evaluateAchievements(stats);
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
+  const ownedSkins = Array.isArray(prefs.ownedSkins) ? prefs.ownedSkins : ['ivory'];
+  const activeSkin = prefs.diceSkin || 'ivory';
+  const daily = dailyBonus || { canClaim: false, streakDay: 1, coins: 0, claimedToday: true };
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
@@ -539,6 +551,33 @@ export function ProfileModal({ username, stats, onClose, prefs, onTogglePref }) 
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
+          </button>
+        </div>
+
+        {/* Coins wallet + Daily Bonus */}
+        <div className="profile-wallet-row">
+          <div className="profile-wallet-pill" title="Coins earned from matches — spend them on dice skins">
+            <span className="profile-wallet-icon">
+              <Coins size={16} />
+            </span>
+            <span className="profile-wallet-amount">{(stats.coins || 0).toLocaleString()}</span>
+            <span className="profile-wallet-label">Coins</span>
+          </div>
+          <button
+            type="button"
+            className={`profile-daily-btn ${daily.canClaim ? 'ready' : 'claimed'}`}
+            onClick={onClaimDaily}
+            disabled={!daily.canClaim}
+            title={
+              daily.canClaim
+                ? `Claim your day-${daily.streakDay} bonus`
+                : 'Come back tomorrow to keep your streak going!'
+            }
+          >
+            {daily.canClaim ? <Gift size={15} /> : <Check size={15} />}
+            {daily.canClaim
+              ? `Daily Bonus +${daily.coins}`
+              : `Claimed${daily.streakDay > 1 ? ` · ${daily.streakDay}-day streak` : ''}`}
           </button>
         </div>
 
@@ -645,6 +684,55 @@ export function ProfileModal({ username, stats, onClose, prefs, onTogglePref }) 
                 </span>
                 <span className="achievement-name">{a.title}</span>
               </div>
+            );
+          })}
+        </div>
+
+        {/* Dice skins (cosmetics bought with coins) */}
+        <div className="profile-section-head">
+          <span>Dice Skins</span>
+          <span className="profile-section-count">
+            <Palette size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+            {ownedSkins.length} / {DICE_SKINS.length} owned
+          </span>
+        </div>
+        <div className="skin-grid">
+          {DICE_SKINS.map((skin) => {
+            const owned = ownedSkins.includes(skin.id);
+            const selected = activeSkin === skin.id;
+            const affordable = (stats.coins || 0) >= skin.cost;
+            return (
+              <button
+                key={skin.id}
+                type="button"
+                className={`skin-card dice-skin-${skin.id} ${selected ? 'selected' : ''} ${owned ? 'owned' : 'locked'}`}
+                onClick={() => onSelectDiceSkin?.(skin.id)}
+                title={owned ? skin.name : `${skin.name} — ${skin.cost} coins`}
+                aria-pressed={selected}
+              >
+                <span className="skin-preview" aria-hidden="true">
+                  <span className="skin-die">
+                    <span className="skin-pip" />
+                    <span className="skin-pip" />
+                    <span className="skin-pip" />
+                    <span className="skin-pip" />
+                  </span>
+                </span>
+                <span className="skin-name">{skin.name}</span>
+                <span className={`skin-meta ${owned ? 'owned' : affordable ? 'buyable' : 'locked'}`}>
+                  {selected ? (
+                    <>
+                      <Check size={11} /> Equipped
+                    </>
+                  ) : owned ? (
+                    'Tap to equip'
+                  ) : (
+                    <>
+                      <Coins size={11} /> {skin.cost}
+                    </>
+                  )}
+                </span>
+              </button>
             );
           })}
         </div>

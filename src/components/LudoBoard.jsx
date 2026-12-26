@@ -214,16 +214,72 @@ const BoardSurface = memo(function BoardSurface({ isQuantum, activeColor }) {
     <>
       <defs>
         <linearGradient id="lk-center-shine" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.22)" />
+          <stop offset="0%" stopColor="rgba(255,255,255,0.34)" />
           <stop offset="50%" stopColor="rgba(255,255,255,0)" />
-          <stop offset="100%" stopColor="rgba(0,0,0,0.14)" />
+          <stop offset="100%" stopColor="rgba(0,0,0,0.16)" />
         </linearGradient>
+        <radialGradient id="lk-board-base" cx="50%" cy="42%" r="78%">
+          <stop offset="0%" stopColor={isQuantum ? '#f8fbff' : '#ffffff'} />
+          <stop offset="72%" stopColor={isQuantum ? '#eef6ff' : '#fbfcff'} />
+          <stop offset="100%" stopColor={isQuantum ? '#dbeafe' : '#eef2f8'} />
+        </radialGradient>
+        <linearGradient id="lk-track-cell" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#f1f5fa" />
+        </linearGradient>
+        <linearGradient id="lk-yard-card" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#e9eff7" />
+        </linearGradient>
+        <linearGradient id="lk-yard-sheen" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="lk-socket" cx="35%" cy="30%" r="80%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="68%" stopColor="#f8fafc" />
+          <stop offset="100%" stopColor="#e2e8f0" />
+        </radialGradient>
+        <linearGradient id="lk-gold-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fff7cc" />
+          <stop offset="45%" stopColor="#e8c56b" />
+          <stop offset="100%" stopColor="#9a6b16" />
+        </linearGradient>
+        <linearGradient id="lk-quantum-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#67e8f9" />
+          <stop offset="55%" stopColor="#c084fc" />
+          <stop offset="100%" stopColor="#22d3ee" />
+        </linearGradient>
+        <filter id="lk-soft-shadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="0.075" stdDeviation="0.065" floodColor="#0f172a" floodOpacity="0.28" />
+        </filter>
+        <filter id="lk-turn-glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="0.1" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        {COLORS.flatMap((color) => {
+          const m = COLOR_META[color];
+          return [
+            <linearGradient key={`lk-yard-grad-${color}`} id={`lk-yard-${color}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={m.hex} />
+              <stop offset="52%" stopColor={m.hex} />
+              <stop offset="100%" stopColor={m.dark} />
+            </linearGradient>,
+            <linearGradient key={`lk-home-grad-${color}`} id={`lk-home-${color}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={m.hex} />
+              <stop offset="100%" stopColor={m.dark} />
+            </linearGradient>,
+          ];
+        })}
       </defs>
 
-      {/* Crisp bright porcelain base (subtle cool tint in Quantum mode) */}
-      <rect x="0" y="0" width="15" height="15" fill={isQuantum ? '#f4f9ff' : '#ffffff'} />
+      {/* Porcelain base with a soft studio vignette */}
+      <rect x="0" y="0" width="15" height="15" fill="url(#lk-board-base)" />
 
-      {/* 4 Home Yards (classic 6x6 proportions with bold Ludo King border) */}
+      {/* 4 Home Yards — glossy Ludo King style with embossed white cards & metallic sockets */}
       {COLORS.map((color) => {
         const meta = COLOR_META[color];
         const { r, c } = meta.yard;
@@ -231,52 +287,88 @@ const BoardSurface = memo(function BoardSurface({ isQuantum, activeColor }) {
         const isTurn = activeColor === color;
         return (
           <g key={color}>
-            <rect x={c} y={r} width="6" height="6" fill={meta.hex} />
+            <rect x={c} y={r} width="6" height="6" fill={`url(#lk-yard-${color})`} />
+            <rect x={c} y={r} width="6" height="2.2" fill="url(#lk-yard-sheen)" opacity="0.28" />
             <rect
-              x={c + 0.03}
-              y={r + 0.03}
-              width="5.94"
-              height="5.94"
+              x={c + 0.035}
+              y={r + 0.035}
+              width="5.93"
+              height="5.93"
               fill="none"
-              stroke={isTurn ? '#fef08a' : meta.dark}
-              strokeWidth={isTurn ? '0.13' : '0.06'}
+              stroke="rgba(0,0,0,0.22)"
+              strokeWidth="0.05"
             />
             <rect
-              x={c + 0.14}
-              y={r + 0.14}
-              width="5.72"
-              height="5.72"
+              x={c + 0.13}
+              y={r + 0.13}
+              width="5.74"
+              height="5.74"
               fill="none"
-              stroke="rgba(255,255,255,0.28)"
+              stroke="rgba(255,255,255,0.32)"
               strokeWidth="0.045"
             />
+            {isTurn && (
+              <rect
+                x={c + 0.07}
+                y={r + 0.07}
+                width="5.86"
+                height="5.86"
+                fill="none"
+                stroke="#fef08a"
+                strokeWidth="0.14"
+                filter="url(#lk-turn-glow)"
+              />
+            )}
+            {/* Raised white inner card */}
+            <g filter="url(#lk-soft-shadow)">
+              <rect
+                x={c + 0.93}
+                y={r + 0.93}
+                width="4.14"
+                height="4.14"
+                rx="0.55"
+                fill="url(#lk-yard-card)"
+                stroke={isTurn ? '#e8c56b' : meta.dark}
+                strokeWidth="0.085"
+              />
+            </g>
             <rect
-              x={c + 0.94}
-              y={r + 0.94}
-              width="4.12"
-              height="4.12"
-              rx="0.5"
-              fill="#ffffff"
-              stroke={meta.dark}
-              strokeWidth="0.075"
+              x={c + 1.03}
+              y={r + 1.03}
+              width="3.94"
+              height="3.94"
+              rx="0.46"
+              fill="none"
+              stroke="rgba(255,255,255,0.95)"
+              strokeWidth="0.04"
             />
+            {/* Embossed watermark star in the middle of each yard */}
+            <g opacity="0.17">
+              <StarGlyph cx={c + 3} cy={r + 3} color={meta.hex} size={0.44} />
+            </g>
             {slots.map(([sr, sc], sIdx) => (
               <g key={sIdx}>
-                <circle cx={sc} cy={sr} r="0.69" fill={meta.soft} stroke={meta.hex} strokeWidth="0.095" />
-                <circle cx={sc} cy={sr} r="0.53" fill="#ffffff" stroke={meta.light} strokeWidth="0.045" />
-                <circle cx={sc} cy={sr} r="0.41" fill={meta.light} opacity="0.42" />
+                <circle cx={sc} cy={sr} r="0.75" fill="none" stroke="rgba(0,0,0,0.2)" strokeWidth="0.09" opacity="0.5" />
+                <circle cx={sc} cy={sr} r="0.71" fill={meta.soft} stroke={meta.hex} strokeWidth="0.1" />
+                <circle cx={sc} cy={sr} r="0.56" fill="url(#lk-socket)" stroke={meta.light} strokeWidth="0.05" />
+                <circle cx={sc} cy={sr} r="0.42" fill={meta.light} opacity="0.5" />
+                <ellipse cx={sc - 0.14} cy={sr - 0.16} rx="0.16" ry="0.1" fill="#ffffff" opacity="0.72" />
               </g>
             ))}
           </g>
         );
       })}
 
-      {/* 52-cell Outer Main Track */}
+      {/* 52-cell Outer Main Track with crisp beveled tiles */}
       {MAIN_TRACK.map(([r, c], idx) => {
         const startColor = START_BY_INDEX[idx];
         const isStar = STAR_SET.has(idx);
         const isPortal = isQuantum && PORTAL_SET.has(idx);
-        const fill = startColor ? COLOR_META[startColor].hex : isQuantum ? '#f4f9ff' : '#ffffff';
+        const fill = startColor
+          ? `url(#lk-yard-${startColor})`
+          : isQuantum
+            ? '#f6faff'
+            : 'url(#lk-track-cell)';
         return (
           <g key={idx}>
             <rect
@@ -285,11 +377,24 @@ const BoardSurface = memo(function BoardSurface({ isQuantum, activeColor }) {
               width="1"
               height="1"
               fill={fill}
-              stroke={startColor ? '#e2e8f0' : isQuantum ? '#64748b' : '#94a3b8'}
-              strokeWidth="0.048"
+              stroke={startColor ? 'rgba(255,255,255,0.85)' : isQuantum ? 'rgba(100,116,139,0.55)' : '#9fb0c6'}
+              strokeWidth="0.052"
             />
+            {!startColor && !isStar && !isPortal && (
+              <rect
+                x={c + 0.07}
+                y={r + 0.07}
+                width="0.86"
+                height="0.86"
+                rx="0.08"
+                fill="none"
+                stroke="rgba(255,255,255,0.9)"
+                strokeWidth="0.035"
+              />
+            )}
             {startColor && (
               <g>
+                <rect x={c + 0.07} y={r + 0.07} width="0.86" height="0.86" rx="0.12" fill="rgba(255,255,255,0.16)" />
                 <circle cx={c + 0.5} cy={r + 0.5} r="0.35" fill="rgba(255,255,255,0.24)" />
                 <g
                   transform={`translate(${c + 0.5} ${r + 0.5}) rotate(${START_ARROWS[startColor].rotate})`}
@@ -297,7 +402,7 @@ const BoardSurface = memo(function BoardSurface({ isQuantum, activeColor }) {
                   <polygon
                     points="-0.17,-0.18 0.23,0 -0.17,0.18"
                     fill="#ffffff"
-                    opacity="0.96"
+                    opacity="0.97"
                   />
                 </g>
               </g>
@@ -305,14 +410,16 @@ const BoardSurface = memo(function BoardSurface({ isQuantum, activeColor }) {
             {isStar && (
               <g>
                 <rect
-                  x={c + 0.055}
-                  y={r + 0.055}
-                  width="0.89"
-                  height="0.89"
+                  x={c + 0.06}
+                  y={r + 0.06}
+                  width="0.88"
+                  height="0.88"
                   rx="0.12"
-                  fill={isQuantum ? '#e0f2fe' : '#f1f5f9'}
+                  fill={isQuantum ? '#e0f2fe' : '#eaf1f8'}
+                  stroke={isQuantum ? '#7dd3fc' : '#cbd5e1'}
+                  strokeWidth="0.032"
                 />
-                <StarGlyph cx={c + 0.5} cy={r + 0.5} color={isQuantum ? '#0284c7' : '#64748b'} size={0.36} />
+                <StarGlyph cx={c + 0.5} cy={r + 0.5} color={isQuantum ? '#0284c7' : '#5b6b82'} size={0.35} />
               </g>
             )}
             {isPortal && <QuantumPortalGlyph cx={c + 0.5} cy={r + 0.5} />}
@@ -320,20 +427,32 @@ const BoardSurface = memo(function BoardSurface({ isQuantum, activeColor }) {
         );
       })}
 
-      {/* Colored Home Columns */}
+      {/* Glossy colored Home Columns */}
       {COLORS.map((color) => {
         const meta = COLOR_META[color];
         return HOME_COLUMNS[color].map(([r, c], i) => (
-          <rect
-            key={`${color}-h-${i}`}
-            x={c}
-            y={r}
-            width="1"
-            height="1"
-            fill={meta.hex}
-            stroke="#e2e8f0"
-            strokeWidth="0.045"
-          />
+          <g key={`${color}-h-${i}`}>
+            <rect
+              x={c}
+              y={r}
+              width="1"
+              height="1"
+              fill={`url(#lk-home-${color})`}
+              stroke="rgba(255,255,255,0.82)"
+              strokeWidth="0.05"
+            />
+            <rect
+              x={c + 0.08}
+              y={r + 0.08}
+              width="0.84"
+              height="0.84"
+              rx="0.09"
+              fill="none"
+              stroke="rgba(255,255,255,0.28)"
+              strokeWidth="0.03"
+            />
+            <rect x={c + 0.14} y={r + 0.14} width="0.72" height="0.17" rx="0.08" fill="rgba(255,255,255,0.14)" />
+          </g>
         ));
       })}
 
@@ -343,40 +462,99 @@ const BoardSurface = memo(function BoardSurface({ isQuantum, activeColor }) {
           key={i}
           transform={`translate(${arrow.c + 0.5} ${arrow.r + 0.5}) rotate(${arrow.rotate})`}
         >
-          <polygon points="-0.22,-0.19 0.24,0 -0.22,0.19" fill={arrow.color} />
+          <polygon
+            points="-0.24,-0.2 0.26,0 -0.24,0.2"
+            fill={arrow.color}
+            stroke="rgba(255,255,255,0.85)"
+            strokeWidth="0.035"
+            strokeLinejoin="round"
+          />
         </g>
       ))}
 
-      {/* Center 3x3 Home Triangles */}
+      {/* Center 3x3 Home — faceted triangles, specular shine & embossed star medallion */}
       <g>
-        <polygon points="6,9 9,9 7.5,7.5" fill={COLOR_META.red.hex} stroke="#ffffff" strokeWidth="0.06" />
-        <polygon points="6,6 6,9 7.5,7.5" fill={COLOR_META.green.hex} stroke="#ffffff" strokeWidth="0.06" />
-        <polygon points="6,6 9,6 7.5,7.5" fill={COLOR_META.yellow.hex} stroke="#ffffff" strokeWidth="0.06" />
-        <polygon points="9,6 9,9 7.5,7.5" fill={COLOR_META.blue.hex} stroke="#ffffff" strokeWidth="0.06" />
+        <rect x="6" y="6" width="3" height="3" fill="#ffffff" />
+        <polygon points="6,9 9,9 7.5,7.5" fill={COLOR_META.red.hex} stroke="#ffffff" strokeWidth="0.065" strokeLinejoin="round" />
+        <polygon points="6,6 6,9 7.5,7.5" fill={COLOR_META.green.hex} stroke="#ffffff" strokeWidth="0.065" strokeLinejoin="round" />
+        <polygon points="6,6 9,6 7.5,7.5" fill={COLOR_META.yellow.hex} stroke="#ffffff" strokeWidth="0.065" strokeLinejoin="round" />
+        <polygon points="9,6 9,9 7.5,7.5" fill={COLOR_META.blue.hex} stroke="#ffffff" strokeWidth="0.065" strokeLinejoin="round" />
+        {/* facet highlights for a folded-glass feel */}
+        <polygon points="6.32,8.35 7.18,7.5 7.5,7.5 7.5,8.68" fill="#ffffff" opacity="0.16" />
+        <polygon points="6.32,6.65 7.18,7.5 7.5,7.5 7.5,6.32" fill="#ffffff" opacity="0.13" />
+        <polygon points="7.82,6.32 7.5,7.5 7.5,6.32 8.68,6.32" fill="#ffffff" opacity="0.16" />
+        <polygon points="8.68,6.32 7.82,7.5 7.5,7.5 8.68,7.5" fill="#000000" opacity="0.08" />
+        <polygon points="8.68,8.32 7.82,7.5 7.5,7.5 8.68,7.5" fill="#ffffff" opacity="0.1" />
         <rect x="6" y="6" width="3" height="3" fill="url(#lk-center-shine)" pointerEvents="none" />
-        <rect x="6" y="6" width="3" height="3" fill="none" stroke={isQuantum ? '#22d3ee' : '#64748b'} strokeWidth="0.065" />
-        {/* Center Medallion (glowing Quantum core in Quantum mode) */}
-        <circle
-          cx="7.5"
-          cy="7.5"
-          r="0.48"
-          fill={isQuantum ? '#0f172a' : '#ffffff'}
-          stroke={isQuantum ? '#22d3ee' : '#d4af37'}
-          strokeWidth="0.09"
+        <rect
+          x="6"
+          y="6"
+          width="3"
+          height="3"
+          fill="none"
+          stroke={isQuantum ? '#22d3ee' : '#cbd5e1'}
+          strokeWidth="0.06"
         />
-        <circle cx="7.5" cy="7.5" r="0.26" fill={isQuantum ? '#c084fc' : '#eab308'} />
-        <circle cx="7.41" cy="7.41" r="0.08" fill="#ffffff" opacity="0.82" />
+
+        {isQuantum ? (
+          <g>
+            <circle cx="7.5" cy="7.5" r="0.62" fill="#0f172a" opacity="0.55" />
+            <circle cx="7.5" cy="7.5" r="0.58" fill="#0b1226" stroke="url(#lk-quantum-ring)" strokeWidth="0.09" />
+            <circle
+              cx="7.5"
+              cy="7.5"
+              r="0.45"
+              fill="none"
+              stroke="#22d3ee"
+              strokeWidth="0.05"
+              strokeDasharray="0.16 0.09"
+              className="portal-spin-cw"
+            />
+            <circle
+              cx="7.5"
+              cy="7.5"
+              r="0.31"
+              fill="none"
+              stroke="#c084fc"
+              strokeWidth="0.045"
+              strokeDasharray="0.12 0.08"
+              className="portal-spin-ccw"
+            />
+            <circle cx="7.5" cy="7.5" r="0.17" fill="#38bdf8" />
+            <circle cx="7.43" cy="7.41" r="0.075" fill="#ffffff" opacity="0.92" />
+          </g>
+        ) : (
+          <g>
+            <circle cx="7.5" cy="7.5" r="0.64" fill="rgba(0,0,0,0.18)" />
+            <circle cx="7.5" cy="7.5" r="0.6" fill="#0b2e2b" />
+            <circle cx="7.5" cy="7.5" r="0.55" fill="url(#lk-gold-ring)" />
+            <circle cx="7.5" cy="7.5" r="0.43" fill="#0b2e2b" stroke="#b89135" strokeWidth="0.045" />
+            <StarGlyph cx={7.5} cy={7.5} color="#f5db8c" size={0.3} />
+            <circle cx="7.5" cy="7.5" r="0.065" fill="#fde68a" />
+            <ellipse cx="7.34" cy="7.33" rx="0.1" ry="0.06" fill="#ffffff" opacity="0.55" transform="rotate(-30 7.34 7.33)" />
+          </g>
+        )}
       </g>
 
-      {/* Subtle crisp outer board rim */}
+      {/* Crisp double outer rim */}
       <rect
-        x="0.025"
-        y="0.025"
-        width="14.95"
-        height="14.95"
+        x="0.03"
+        y="0.03"
+        width="14.94"
+        height="14.94"
         fill="none"
-        stroke={isQuantum ? '#06b6d4' : '#334155'}
-        strokeWidth="0.055"
+        stroke={isQuantum ? '#0ea5e9' : '#243244'}
+        strokeWidth="0.075"
+      />
+      <rect
+        x="0.13"
+        y="0.13"
+        width="14.74"
+        height="14.74"
+        rx="0.16"
+        fill="none"
+        stroke={isQuantum ? 'rgba(103,232,249,0.55)' : 'rgba(232,197,107,0.5)'}
+        strokeWidth="0.035"
       />
     </>
   );
@@ -420,6 +598,7 @@ export function LudoBoard({
   capturingTokenIds = [],
   banner = null,
   hintedTokenId = null,
+  landedTokenId = null,
 }) {
   const isQuantum = gameState?.options?.mode === 'quantum';
   const currentPlayer = gameState?.players?.[gameState.turnIndex];
@@ -529,6 +708,7 @@ export function LudoBoard({
           scale: finalScale,
           selectable: isSelectable,
           hinted: Boolean(isSelectable && hintedTokenId === token.id),
+          landed: landedTokenId === token.id && !override,
           shielded: Boolean(isQuantum && token.shielded && token.pos >= 0 && token.pos <= 50),
           stackBadge: showStackBadge ? groupCount : 0,
         });
@@ -536,7 +716,7 @@ export function LudoBoard({
     }
 
     return list;
-  }, [gameState, overrideCoords, selectableSet, isQuantum, hintedTokenId]);
+  }, [gameState, overrideCoords, selectableSet, isQuantum, hintedTokenId, landedTokenId]);
 
   return (
     <div className={`board-outer-frame ${isQuantum ? 'quantum-board' : ''}`}>
@@ -559,7 +739,7 @@ export function LudoBoard({
             return (
               <div
                 key={t.id}
-                className={`ludo-token ${t.selectable ? 'selectable' : ''} ${t.hinted ? 'hinted' : ''} ${isHopping ? 'hopping' : ''} ${isCapturing ? 'capturing' : ''} ${t.shielded ? 'shielded' : ''}`}
+                className={`ludo-token ${t.selectable ? 'selectable' : ''} ${t.hinted ? 'hinted' : ''} ${t.landed ? 'just-landed' : ''} ${isHopping ? 'hopping' : ''} ${isCapturing ? 'capturing' : ''} ${t.shielded ? 'shielded' : ''}`}
                 style={{
                   '--col': t.col,
                   '--row': t.row,

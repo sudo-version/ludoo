@@ -70,6 +70,7 @@ export function DiceCube({
   onClick,
   onLand,
   label = 'Roll dice',
+  skin = 'ivory',
 }) {
   const cubeRef = useRef(null);
   const shadowRef = useRef(null);
@@ -417,7 +418,7 @@ export function DiceCube({
   return (
     <button
       type="button"
-      className={`dice-btn ${isVisuallyRolling || rolling ? 'rolling' : ''} ${canRoll ? 'can-roll' : ''} ${dimmed ? 'dimmed' : ''} ${showSixBurst ? 'six-landed' : ''}`}
+      className={`dice-btn dice-skin-${skin} ${isVisuallyRolling || rolling ? 'rolling' : ''} ${canRoll ? 'can-roll' : ''} ${dimmed ? 'dimmed' : ''} ${showSixBurst ? 'six-landed' : ''}`}
       onClick={canRoll ? onClick : undefined}
       disabled={!canRoll}
       aria-label={ariaLabel}
