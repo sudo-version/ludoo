@@ -4,6 +4,9 @@ Full-stack Ludo game (Web + Android via Capacitor 7) with Classic, Quick, and fu
 
 Current release: **v1.0.17** (`versionCode 19`).
 
+- **Live web + multiplayer backend:** https://ludoo-9mss.onrender.com (Render free tier, Singapore)
+- **Source repo:** https://github.com/sudo-version/ludoo
+
 Docs: [`DEPLOY_HOSTING.md`](./DEPLOY_HOSTING.md) — run the server + web app on **any** host (Render free tier via the included `render.yaml`, Docker, Railway, Fly.io, VPS…), no Google Cloud required · [`PLAY_STORE_UPDATE.md`](./PLAY_STORE_UPDATE.md) — sign the `.aab` and publish to Google Play Console · [`handoff.md`](./handoff.md) — architecture & historical handoff notes.
 
 The project does not depend on Firebase or gcloud. Runtime configuration is done with environment variables (see [`.env.example`](./.env.example)): the server works on any HTTPS host with WebSockets, and the Android app connects to whatever `VITE_SERVER_URL` you build it with (offline modes work with no server at all).

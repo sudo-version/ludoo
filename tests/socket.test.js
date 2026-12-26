@@ -89,10 +89,25 @@ async function run() {
     assert.ok(!rawJson.includes(reg1.authSecret), 'Room payload must NOT leak authSecret');
 
     // Add AI slot and verify its name is strictly "AI"
-    const aiAddedPromise = new Promise((resolve) => c1.once('room:state', resolve));
+    // (wait for the specific room:state that includes the AI — a late-arriving join broadcast over
+    //  high-latency networks must not be mistaken for the add_bot state)
+    const aiStatePromise = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        c1.off('room:state', handler);
+        reject(new Error('Timed out waiting for the room:state containing the AI member'));
+      }, 8000);
+      const handler = (payload) => {
+        if (payload?.room?.members?.some((m) => m.isBot)) {
+          clearTimeout(timer);
+          c1.off('room:state', handler);
+          resolve(payload);
+        }
+      };
+      c1.on('room:state', handler);
+    });
     const added = await emitAck(c1, 'room:add_bot', { difficulty: 'pro' });
     assert.equal(added.ok, true);
-    const aiState = await aiAddedPromise;
+    const aiState = await aiStatePromise;
     const aiMember = aiState.room.members.find((m) => m.isBot);
     assert.equal(aiMember.name, 'AI', 'Bot display name must be strictly AI');
 

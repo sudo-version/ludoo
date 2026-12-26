@@ -28,6 +28,9 @@ Cloud Run setup used `--max=1`). If you later need horizontal scaling, move room
 
 ## Render free tier (step-by-step)
 
+> **Current deployment:** **https://ludoo-9mss.onrender.com** — service `ludoo`, Docker runtime,
+> Free plan, Singapore, built from https://github.com/sudo-version/ludoo (auto-deploys on push to `main`).
+
 This repo ships a ready `render.yaml` Blueprint (Docker runtime, Free plan, Singapore region,
 health check `/api/health`, `NODE_ENV=production`).
 

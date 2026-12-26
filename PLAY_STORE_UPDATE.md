@@ -50,12 +50,11 @@ updating seamlessly), while you sign each upload with your **upload key**.
 
 ---
 
-## 2. Point the Android app at your backend before building (recommended)
+## 2. Backend URL baked into the app
 
-The `.aab` in the project root was built pointing at the current live backend
-(`https://ludooo.cloud.run`) so it works online immediately. Once your own Ludoo server is online
-(see [`DEPLOY_HOSTING.md`](./DEPLOY_HOSTING.md)), rebuild with your URL so the app no longer depends
-on the old hosting:
+The `.aab` in the project root is built against the live Ludoo backend on Render:
+**`https://ludoo-9mss.onrender.com`** (see `README.md`). It works online immediately, and all offline
+modes work without any network. If you later deploy to a different URL, rebuild with it:
 
 ```bash
 # from the project root
@@ -97,9 +96,9 @@ The app works offline (vs AI, Pass & Play, Quantum) even if the backend is unrea
 
 ## 4. Store listing / policy items that must stay valid
 
-- **Privacy policy URL**: must be publicly reachable. Your new server serves it at
-  `https://<your-host>/privacy` (and `/terms`). The existing `https://ludooo.cloud.run/privacy`
-  remains live as a fallback until you update the listing.
+- **Privacy policy URL**: must be publicly reachable. The live server serves it at
+  **`https://ludoo-9mss.onrender.com/privacy`** (and `/terms`). The existing
+  `https://ludooo.cloud.run/privacy` also remains live as a fallback until you update the listing.
 - **Data safety**: unchanged — username + anonymous random player token (for username lock and
   reconnects), local-only stats, no ads, no third-party analytics/tracking. Declare no data
   collection/sharing beyond what is already declared in your closed-testing form.
